@@ -7,7 +7,7 @@ export const supportData = {
         east: "(360) 253-4036"
       },
       links: [
-        { href: "https://www.pier360.org/_files/ugd/a5e4e2_d4526515dfcf4d838ec467e415290ddb.pdf", text: "Center calendar" },
+        { href: "https://8c02e614-d9af-4505-8905-f2a6e6d2bd53.filesusr.com/ugd/a5e4e2_3e74cb1c5b9043f58471c64bfbdd7317.pdf", text: "Center calendar" },
         { href: "https://www.pier360.org/services", text: "Information on services provided" },
         { href: "https://www.pier360.org/academy", text: "Pier 360 Academy" },
         { href: "https://www.pier360.org/warmline", text: "Warm Line" }

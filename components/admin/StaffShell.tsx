@@ -15,8 +15,8 @@ export default async function StaffShell({
   );
 
   return (
-    <div className="min-h-screen w-full bg-gray-50 pt-16">
-      <header className="fixed top-0 z-40 w-full border-b bg-white shadow-sm">
+    <div className="min-h-screen w-full flex-1 bg-gray-50 pt-16">
+      <header className="fixed top-0 left-0 right-0 z-40 border-b bg-white shadow-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-4">
             <Link href={`/${base}`} className="font-semibold text-blue-800">

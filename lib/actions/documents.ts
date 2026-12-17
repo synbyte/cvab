@@ -122,17 +122,13 @@ export async function reprocessDocument(documentId: string) {
   await requireStaff("court_admin");
   try {
     await tasks.trigger("process-document-accessibility", { documentId });
-    return { success: true };
   } catch {
-    try {
-      const { processDocumentInline } = await import("@/lib/documents/process-inline");
-      await processDocumentInline(documentId);
-      revalidatePath("/court-admin/documents");
-      return { success: true };
-    } catch (e) {
-      return {
-        error: e instanceof Error ? e.message : "Reprocess failed",
-      };
-    }
+    const { reprocessDocumentById } = await import(
+      "@/lib/documents/ensure-accessible"
+    );
+    await reprocessDocumentById(documentId);
   }
+  revalidatePath("/court-admin/documents");
+  revalidatePath(`/court-admin/documents/${documentId}`);
+  revalidatePath("/forms");
 }

@@ -31,15 +31,28 @@ export default async function FormsPage() {
                     <a
                       className="text-blue-600 hover:underline"
                       href={`/api/files/${doc.id}/accessible`}
+                      target="_blank"
+                      rel="noopener noreferrer"
                     >
                       Accessible view
                     </a>
-                    {doc.original_path || doc.external_url ? (
+                    {doc.original_path ? (
                       <a
                         className="text-gray-600 hover:underline"
                         href={`/api/files/${doc.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
                       >
                         Original file
+                      </a>
+                    ) : doc.external_url ? (
+                      <a
+                        className="text-gray-600 hover:underline"
+                        href={doc.external_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Original file (external)
                       </a>
                     ) : null}
                   </div>

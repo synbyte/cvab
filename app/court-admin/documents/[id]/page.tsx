@@ -1,6 +1,7 @@
 import { requireStaff } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { saveAccessibleHtml } from "@/lib/actions/documents";
+import { buildExternalAccessibleHtml } from "@/lib/documents/external-accessible-html";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,7 +26,9 @@ export default async function DocumentReviewPage({
   }
 
   let html = "";
-  if (doc.accessible_path) {
+  if (!doc.accessible_path && doc.external_url) {
+    html = buildExternalAccessibleHtml(doc.title, doc.external_url);
+  } else if (doc.accessible_path) {
     const { data } = await admin.storage
       .from(BUCKET)
       .download(doc.accessible_path);

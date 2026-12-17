@@ -125,7 +125,7 @@ export default function Nav() {
             {webReportLinks.map((link) => (
               <a
                 key={link.href}
-                id={link.id}
+                {...("id" in link ? { id: link.id } : {})}
                 href={link.href}
                 className="drop block px-4 py-2 hover:bg-gray-50 font-medium text-xs text-gray-700"
               >

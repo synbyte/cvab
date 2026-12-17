@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { saveAccessibleHtmlFromForm } from "@/lib/actions/documents";
 import { StatefulForm } from "@/components/ui/action-form";
 import { buildExternalAccessibleHtml } from "@/lib/documents/external-accessible-html";
+import { accessibleViewHref } from "@/lib/documents/accessible-response";
 import { FormPendingBanner, FormSubmitButton } from "@/components/ui/form-submit";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,14 +11,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 const BUCKET = "court-files";
 
 export const dynamic = "force-dynamic";
-
-function accessiblePreviewHref(
-  id: string,
-  updatedAt: string | null | undefined
-) {
-  const v = updatedAt ? `?v=${encodeURIComponent(updatedAt)}` : "";
-  return `/api/files/${id}/accessible${v}`;
-}
 
 export default async function DocumentReviewPage({
   params,
@@ -58,7 +51,7 @@ export default async function DocumentReviewPage({
         <div className="flex gap-4 text-sm">
           <a
             className="text-blue-700 underline"
-            href={accessiblePreviewHref(doc.id, doc.updated_at)}
+            href={accessibleViewHref(doc.id, doc.updated_at)}
             target="_blank"
             rel="noreferrer"
           >
@@ -87,6 +80,19 @@ export default async function DocumentReviewPage({
             Save accessible HTML
           </FormSubmitButton>
         </StatefulForm>
+        {html ? (
+          <div>
+            <p className="mb-2 text-sm font-medium text-gray-700">
+              Rendered preview (same HTML as the editor, not a cached URL)
+            </p>
+            <iframe
+              title="Accessible HTML preview"
+              className="min-h-[28rem] w-full rounded-md border bg-white"
+              sandbox="allow-same-origin"
+              srcDoc={html}
+            />
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );

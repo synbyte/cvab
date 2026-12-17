@@ -11,7 +11,9 @@ const withPWA = require("next-pwa")({
     // Never cache document HTML from /api/files (reprocess updates storage often)
     runtimeCaching: [
       {
-        urlPattern: ({ url }) => url.pathname.startsWith("/api/files/"),
+        urlPattern: ({ url }) =>
+          url.pathname.startsWith("/api/files/") ||
+          url.pathname.startsWith("/view/"),
         handler: "NetworkOnly",
         method: "GET",
       },

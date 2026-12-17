@@ -29,7 +29,7 @@ export async function processDocumentInline(documentId: string) {
       : "application/octet-stream");
   const result = await generateAccessibleHtml(buffer, mime, doc.title || fileHint);
 
-  const accessiblePath = `accessible/${documentId}/index.html`;
+  const accessiblePath = `accessible/${documentId}/${Date.now()}.html`;
   const { error: upError } = await admin.storage
     .from(BUCKET)
     .upload(accessiblePath, Buffer.from(result.html, "utf8"), {

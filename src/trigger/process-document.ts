@@ -48,7 +48,7 @@ export const processDocumentAccessibility = task({
       doc.title
     );
 
-    const accessiblePath = `accessible/${payload.documentId}/index.html`;
+    const accessiblePath = `accessible/${payload.documentId}/${Date.now()}.html`;
     const { error: upError } = await admin.storage
       .from(BUCKET)
       .upload(accessiblePath, Buffer.from(result.html, "utf8"), {

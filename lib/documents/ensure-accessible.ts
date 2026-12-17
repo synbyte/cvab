@@ -17,7 +17,7 @@ export async function ensureExternalAccessibleHtml(documentId: string) {
   }
 
   const html = buildExternalAccessibleHtml(doc.title, doc.external_url);
-  const accessiblePath = `accessible/${documentId}/index.html`;
+  const accessiblePath = `accessible/${documentId}/${Date.now()}.html`;
 
   const { error: upError } = await admin.storage
     .from(BUCKET)

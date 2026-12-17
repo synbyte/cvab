@@ -106,7 +106,7 @@ export async function uploadDocument(formData: FormData) {
 export async function saveAccessibleHtml(documentId: string, html: string) {
   await requireStaff("court_admin");
   const admin = createAdminClient();
-  const accessiblePath = `accessible/${documentId}/index.html`;
+  const accessiblePath = `accessible/${documentId}/${Date.now()}.html`;
   const { error: uploadError } = await admin.storage
     .from(BUCKET)
     .upload(accessiblePath, Buffer.from(html, "utf8"), {
@@ -126,7 +126,9 @@ export async function saveAccessibleHtml(documentId: string, html: string) {
 
   if (error) return { error: error.message };
   revalidatePath("/court-admin/documents");
+  revalidatePath(`/court-admin/documents/${documentId}`);
   revalidatePath("/forms");
+  revalidatePath(`/view/${documentId}`, "layout");
   return { success: true };
 }
 
@@ -185,4 +187,5 @@ export async function reprocessDocument(documentId: string) {
   revalidatePath("/court-admin/documents");
   revalidatePath(`/court-admin/documents/${documentId}`);
   revalidatePath("/forms");
+  revalidatePath(`/view/${documentId}`, "layout");
 }

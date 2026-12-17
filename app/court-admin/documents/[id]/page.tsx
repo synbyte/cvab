@@ -9,6 +9,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const BUCKET = "court-files";
 
+export const dynamic = "force-dynamic";
+
+function accessiblePreviewHref(
+  id: string,
+  updatedAt: string | null | undefined
+) {
+  const v = updatedAt ? `?v=${encodeURIComponent(updatedAt)}` : "";
+  return `/api/files/${id}/accessible${v}`;
+}
+
 export default async function DocumentReviewPage({
   params,
 }: {
@@ -48,7 +58,7 @@ export default async function DocumentReviewPage({
         <div className="flex gap-4 text-sm">
           <a
             className="text-blue-700 underline"
-            href={`/api/files/${doc.id}/accessible`}
+            href={accessiblePreviewHref(doc.id, doc.updated_at)}
             target="_blank"
             rel="noreferrer"
           >

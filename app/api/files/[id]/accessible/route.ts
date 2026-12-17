@@ -4,6 +4,14 @@ import { NextRequest, NextResponse } from "next/server";
 
 const BUCKET = "court-files";
 
+export const dynamic = "force-dynamic";
+
+const HTML_HEADERS = {
+  "Content-Type": "text/html; charset=utf-8",
+  "Cache-Control": "private, no-store, max-age=0, must-revalidate",
+  Pragma: "no-cache",
+} as const;
+
 export async function GET(
   _request: NextRequest,
   { params }: { params: { id: string } }
@@ -29,9 +37,7 @@ export async function GET(
     } catch {
       /* analytics optional */
     }
-    return new NextResponse(html, {
-      headers: { "Content-Type": "text/html; charset=utf-8" },
-    });
+    return new NextResponse(html, { headers: HTML_HEADERS });
   }
 
   if (!doc.accessible_path) {
@@ -56,7 +62,7 @@ export async function GET(
   }
 
   const html = await data.text();
-  return new NextResponse(html, {
-    headers: { "Content-Type": "text/html; charset=utf-8" },
-  });
+  const res = new NextResponse(html, { headers: HTML_HEADERS });
+  res.headers.set("X-Accessible-Version", doc.updated_at ?? "");
+  return res;
 }

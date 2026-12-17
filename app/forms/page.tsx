@@ -27,7 +27,11 @@ export default async function FormsPage() {
                   <p className="font-medium text-ink">{doc.title}</p>
                   <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                     <a
-                      href={`/api/files/${doc.id}/accessible`}
+                      href={`/api/files/${doc.id}/accessible${
+                        doc.updated_at
+                          ? `?v=${encodeURIComponent(doc.updated_at)}`
+                          : ""
+                      }`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="tc-link-inline"

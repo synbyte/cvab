@@ -46,8 +46,8 @@ export default async function DocumentsAdminPage() {
             </div>
             <p className="text-xs text-gray-500">
               Uploads rebuild an accessible HTML page from the file (text,
-              photos, QR images). With AI Gateway configured it uses a vision
-              model to organize contacts and sections. Always review before
+              photos, QR images). With ANTHROPIC_API_KEY set it uses Claude to
+              organize contacts and sections. Always review before
               treating it as ADA-ready — it is not a tagged PDF.
             </p>
           </ActionForm>

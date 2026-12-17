@@ -1,3 +1,4 @@
+import { anthropic } from "@ai-sdk/anthropic";
 import { generateText } from "ai";
 import type { PdfExtract } from "@/lib/accessibility/pdf-extract";
 import {
@@ -6,9 +7,7 @@ import {
 } from "@/lib/accessibility/sanitize-html";
 
 export function isDocumentAiConfigured() {
-  return Boolean(
-    process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN
-  );
+  return Boolean(process.env.ANTHROPIC_API_KEY?.trim());
 }
 
 function stripFences(text: string) {
@@ -70,10 +69,11 @@ ${catalog || "(no images extracted)"}
 Extracted text:
 ${pageText.slice(0, 24_000)}`;
 
-  const model = process.env.DOCUMENT_AI_MODEL || "google/gemini-2.5-flash";
+  const modelId =
+    process.env.DOCUMENT_AI_MODEL || "claude-sonnet-4-20250514";
 
   const { text } = await generateText({
-    model,
+    model: anthropic(modelId),
     system,
     messages: [
       {

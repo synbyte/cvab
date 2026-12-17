@@ -19,6 +19,10 @@ a { color: #1d4ed8; }
 .meta { color: #475569; font-size: 0.95rem; }
 ul { padding-left: 1.2rem; }
 .note { background: #fff7ed; border: 1px solid #fed7aa; padding: 0.75rem 1rem; border-radius: 0.75rem; }
+.grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
+figure { margin: 1rem 0; }
+figure img, .contact img { max-width: 100%; height: auto; border-radius: 0.5rem; }
+figcaption { font-size: 0.85rem; color: #475569; }
 `;
 
 function wrapDocument(title: string, body: string) {
@@ -175,16 +179,31 @@ function pageToHtml(pageText: string, pageIndex: number, totalPages: number) {
   return parts.join("\n");
 }
 
-function structuredHtmlFromPages(pages: string[], title: string) {
-  const body = pages
-    .map((page, i) => pageToHtml(page, i, pages.length))
-    .join("\n");
-  const needsReview = true;
+function imageFigures(images: { id: number; page: number; data: Buffer; mime: string }[]) {
+  if (!images.length) return "";
+  return `<h2>Images from original</h2>
+<p class="note">Photos and QR codes extracted from the PDF. Add alt text during review.</p>
+${images
+  .map((img) => {
+    const src = `data:${img.mime};base64,${img.data.toString("base64")}`;
+    return `<figure><img src="${src}" alt="Image from page ${img.page}; add a description during review."/><figcaption>Page ${img.page}</figcaption></figure>`;
+  })
+  .join("\n")}`;
+}
+
+function structuredHtmlFromPages(
+  pages: string[],
+  title: string,
+  images: { id: number; page: number; data: Buffer; mime: string }[] = []
+) {
+  const body =
+    pages.map((page, i) => pageToHtml(page, i, pages.length)).join("\n") +
+    imageFigures(images);
   return {
     html: wrapDocument(title, body),
-    needsReview,
+    needsReview: true,
     notes:
-      "Best-effort HTML from extracted text. Tables, photos, and reading order should be reviewed.",
+      "Best-effort HTML from extracted text and images. Review photos, QR codes, and reading order.",
   };
 }
 
@@ -212,15 +231,12 @@ export async function generateAccessibleHtml(
 
   if (lower.includes("pdf") || name.endsWith(".pdf")) {
     try {
-      const { extractText, getDocumentProxy } = await import("unpdf");
-      const pdf = await getDocumentProxy(new Uint8Array(buffer));
-      const extracted = await extractText(pdf, { mergePages: false });
-      const raw = extracted.text;
-      const pages = Array.isArray(raw)
-        ? raw.map((p) => (typeof p === "string" ? p : String(p ?? "")))
-        : [String(raw ?? "")];
-      const joined = pages.join("\n").trim();
-      if (!joined) {
+      const { extractPdfCompanion } = await import(
+        "@/lib/accessibility/pdf-extract"
+      );
+      const extract = await extractPdfCompanion(buffer);
+      const joined = extract.pages.join("\n").trim();
+      if (!joined && extract.images.length === 0) {
         return {
           html: wrapDocument(
             title,
@@ -230,7 +246,25 @@ export async function generateAccessibleHtml(
           notes: "PDF may be scanned; OCR not run in this build",
         };
       }
-      return structuredHtmlFromPages(pages, title);
+
+      try {
+        const { reconstructHtmlWithAi } = await import(
+          "@/lib/accessibility/reconstruct-ai"
+        );
+        const aiBody = await reconstructHtmlWithAi(title, extract);
+        if (aiBody) {
+          return {
+            html: wrapDocument(title, aiBody),
+            needsReview: true,
+            notes:
+              "AI rebuilt this page from extracted text and images. Check names, phones, photos, and QR links before publishing.",
+          };
+        }
+      } catch (aiError) {
+        console.error("Accessible HTML AI reconstruct failed", aiError);
+      }
+
+      return structuredHtmlFromPages(extract.pages, title, extract.images);
     } catch (e) {
       return {
         html: wrapDocument(

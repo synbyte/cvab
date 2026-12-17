@@ -13,6 +13,8 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ActionForm } from "@/components/ui/action-form";
 
+export const maxDuration = 60;
+
 export default async function DocumentsAdminPage() {
   await requireStaff("court_admin");
   const admin = createAdminClient();
@@ -43,8 +45,10 @@ export default async function DocumentsAdminPage() {
               <Input id="file" name="file" type="file" required />
             </div>
             <p className="text-xs text-gray-500">
-              Uploads generate a best-effort accessible HTML companion (not a
-              tagged PDF). Review the result before treating it as ADA-ready.
+              Uploads rebuild an accessible HTML page from the file (text,
+              photos, QR images). With AI Gateway configured it uses a vision
+              model to organize contacts and sections. Always review before
+              treating it as ADA-ready — it is not a tagged PDF.
             </p>
           </ActionForm>
         </CardContent>

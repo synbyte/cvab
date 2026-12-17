@@ -26,6 +26,7 @@
     "@trigger.dev/build": "3.3.17",
     "@trigger.dev/sdk": "3.3.17",
     "@vercel/analytics": "^1.5.0",
+    "ai": "^7.1.7",
     "cheerio": "1.0.0-rc.11",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 const BUCKET = "court-files";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export default async function DocumentReviewPage({
   params,

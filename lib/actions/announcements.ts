@@ -64,10 +64,26 @@ export async function saveAnnouncement(formData: FormData) {
   return { success: true };
 }
 
-export async function deleteAnnouncementFromForm(formData: FormData) {
+export type FormActionState = { error?: string; success?: string };
+
+export async function saveAnnouncementFromForm(
+  _prev: FormActionState,
+  formData: FormData
+): Promise<FormActionState> {
+  const result = await saveAnnouncement(formData);
+  if (result.error) return { error: result.error };
+  return { success: "Announcement published." };
+}
+
+export async function deleteAnnouncementFromForm(
+  _prev: FormActionState,
+  formData: FormData
+): Promise<FormActionState> {
   const id = formData.get("announcementId") as string;
-  if (!id) return;
-  await deleteAnnouncement(id);
+  if (!id) return { error: "Missing announcement" };
+  const result = await deleteAnnouncement(id);
+  if (result.error) return { error: result.error };
+  return { success: "Deleted." };
 }
 
 export async function deleteAnnouncement(id: string) {

@@ -1,4 +1,5 @@
 import { bootstrapFromForm } from "@/lib/actions/webadmin";
+import { StatefulForm } from "@/components/ui/action-form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,7 +17,7 @@ export default function BootstrapPage() {
             One-time setup. Requires <code>WEBADMIN_BOOTSTRAP_SECRET</code> in
             your environment. Remove or rotate this secret after use.
           </p>
-          <form action={bootstrapFromForm} className="space-y-3">
+          <StatefulForm action={bootstrapFromForm} className="space-y-3">
             <div>
               <Label htmlFor="secret">Bootstrap secret</Label>
               <Input id="secret" name="secret" type="password" required />
@@ -39,7 +40,7 @@ export default function BootstrapPage() {
             <FormSubmitButton pendingLabel="Creating account…" className="w-full">
               Create webadmin
             </FormSubmitButton>
-          </form>
+          </StatefulForm>
         </CardContent>
       </Card>
     </main>

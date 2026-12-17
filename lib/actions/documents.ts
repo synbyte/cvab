@@ -155,11 +155,16 @@ export async function deleteDocumentFromForm(
   return { success: "Deleted." };
 }
 
-export async function saveAccessibleHtmlFromForm(formData: FormData) {
+export async function saveAccessibleHtmlFromForm(
+  _prev: { error?: string; success?: string },
+  formData: FormData
+) {
   const documentId = formData.get("documentId") as string;
   const html = formData.get("html") as string;
-  if (!documentId) return;
-  await saveAccessibleHtml(documentId, html);
+  if (!documentId) return { error: "Missing document" };
+  const result = await saveAccessibleHtml(documentId, html);
+  if (result.error) return { error: result.error };
+  return { success: "Accessible HTML saved." };
 }
 
 export async function uploadDocumentFromForm(

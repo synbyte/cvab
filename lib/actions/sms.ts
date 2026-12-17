@@ -122,10 +122,26 @@ export async function createSmsCampaign(formData: FormData) {
   return { success: true, id: data.id };
 }
 
-export async function sendCampaignFromForm(formData: FormData) {
+export type FormActionState = { error?: string; success?: string };
+
+export async function createSmsCampaignFromForm(
+  _prev: FormActionState,
+  formData: FormData
+): Promise<FormActionState> {
+  const result = await createSmsCampaign(formData);
+  if (result.error) return { error: result.error };
+  return { success: "Campaign saved." };
+}
+
+export async function sendCampaignFromForm(
+  _prev: FormActionState,
+  formData: FormData
+): Promise<FormActionState> {
   const campaignId = formData.get("campaignId") as string;
-  if (!campaignId) return;
-  await sendCampaignNow(campaignId);
+  if (!campaignId) return { error: "Missing campaign" };
+  const result = await sendCampaignNow(campaignId);
+  if (result.error) return { error: result.error };
+  return { success: "Send started." };
 }
 
 export async function sendCampaignNow(campaignId: string) {

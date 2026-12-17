@@ -1,6 +1,10 @@
 import { requireStaff } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createSmsCampaign, sendCampaignFromForm } from "@/lib/actions/sms";
+import {
+  createSmsCampaignFromForm,
+  sendCampaignFromForm,
+} from "@/lib/actions/sms";
+import { StatefulForm } from "@/components/ui/action-form";
 import { FormPendingBanner, FormSubmitButton } from "@/components/ui/form-submit";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,7 +38,7 @@ export default async function SmsAdminPage() {
           <CardTitle>Compose SMS</CardTitle>
         </CardHeader>
         <CardContent>
-          <form action={createSmsCampaign} className="space-y-4">
+          <StatefulForm action={createSmsCampaignFromForm} className="space-y-4">
             <div>
               <Label htmlFor="body">Message</Label>
               <Textarea
@@ -67,7 +71,7 @@ export default async function SmsAdminPage() {
             </div>
             <FormPendingBanner label="Saving or sending SMS campaign…" />
             <FormSubmitButton pendingLabel="Working…">Save / send</FormSubmitButton>
-          </form>
+          </StatefulForm>
         </CardContent>
       </Card>
 
@@ -81,7 +85,7 @@ export default async function SmsAdminPage() {
               <Badge className="mb-1">{c.status}</Badge>
               <p>{c.body}</p>
               {c.status === "draft" || c.status === "scheduled" ? (
-                <form action={sendCampaignFromForm} className="mt-2 space-y-1">
+                <StatefulForm action={sendCampaignFromForm} className="mt-2 space-y-1">
                   <input type="hidden" name="campaignId" value={c.id} />
                   <FormPendingBanner label="Sending messages to subscribers…" />
                   <FormSubmitButton
@@ -91,7 +95,7 @@ export default async function SmsAdminPage() {
                   >
                     Send now
                   </FormSubmitButton>
-                </form>
+                </StatefulForm>
               ) : null}
             </div>
           ))}

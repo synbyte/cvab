@@ -9,6 +9,42 @@ export type ActionState = {
   success?: string;
 };
 
+type FormAction = (
+  prev: ActionState,
+  formData: FormData
+) => Promise<ActionState>;
+
+/** Plain layout + useFormState; use when ActionForm’s fixed submit row is not enough. */
+export function StatefulForm({
+  action,
+  className,
+  children,
+}: {
+  action: FormAction;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const [state, formAction] = useFormState(action, {} as ActionState);
+
+  return (
+    <>
+      <form action={formAction} className={className}>
+        {children}
+      </form>
+      {state.error ? (
+        <p className="text-xs text-red-600" role="alert">
+          {state.error}
+        </p>
+      ) : null}
+      {state.success ? (
+        <p className="text-xs text-green-700" role="status">
+          {state.success}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
 export function ActionForm({
   action,
   children,
@@ -19,10 +55,7 @@ export function ActionForm({
   submitSize = "default",
   extraFields,
 }: {
-  action: (
-    prev: ActionState,
-    formData: FormData
-  ) => Promise<ActionState>;
+  action: FormAction;
   children?: React.ReactNode;
   submitLabel: string;
   pendingLabel: string;

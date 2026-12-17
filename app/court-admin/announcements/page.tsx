@@ -1,9 +1,10 @@
 import { requireStaff } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
-  saveAnnouncement,
+  saveAnnouncementFromForm,
   deleteAnnouncementFromForm,
 } from "@/lib/actions/announcements";
+import { StatefulForm } from "@/components/ui/action-form";
 import { FormPendingBanner, FormSubmitButton } from "@/components/ui/form-submit";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,7 +27,10 @@ export default async function AnnouncementsPage() {
           <CardTitle>New announcement</CardTitle>
         </CardHeader>
         <CardContent>
-          <form action={saveAnnouncement} className="grid gap-4 md:grid-cols-2">
+          <StatefulForm
+            action={saveAnnouncementFromForm}
+            className="grid gap-4 md:grid-cols-2"
+          >
             <div className="space-y-2 md:col-span-2">
               <Label htmlFor="kind">Kind</Label>
               <select
@@ -84,7 +88,7 @@ export default async function AnnouncementsPage() {
               <FormPendingBanner label="Publishing announcement…" />
               <FormSubmitButton pendingLabel="Publishing…">Publish</FormSubmitButton>
             </div>
-          </form>
+          </StatefulForm>
         </CardContent>
       </Card>
 
@@ -102,7 +106,7 @@ export default async function AnnouncementsPage() {
               </div>
               <p className="mt-1 font-medium">{a.title ?? "—"}</p>
               <p className="text-sm text-gray-600 line-clamp-2">{a.body}</p>
-              <form action={deleteAnnouncementFromForm} className="mt-2">
+              <StatefulForm action={deleteAnnouncementFromForm} className="mt-2">
                 <input type="hidden" name="announcementId" value={a.id} />
                 <FormSubmitButton
                   variant="destructive"
@@ -111,7 +115,7 @@ export default async function AnnouncementsPage() {
                 >
                   Delete
                 </FormSubmitButton>
-              </form>
+              </StatefulForm>
             </div>
           ))}
         </CardContent>

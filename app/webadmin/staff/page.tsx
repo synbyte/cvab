@@ -5,6 +5,7 @@ import {
   sendStaffPasswordResetFromForm,
   disableCourtAdminFromForm,
 } from "@/lib/actions/webadmin";
+import { StatefulForm } from "@/components/ui/action-form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,7 +26,7 @@ export default async function StaffPage() {
           <CardTitle>Invite court admin</CardTitle>
         </CardHeader>
         <CardContent>
-          <form
+          <StatefulForm
             action={inviteCourtAdminFromForm}
             className="flex flex-col gap-3 md:flex-row md:items-end"
           >
@@ -43,7 +44,7 @@ export default async function StaffPage() {
                 Send invite
               </FormSubmitButton>
             </div>
-          </form>
+          </StatefulForm>
         </CardContent>
       </Card>
 
@@ -64,14 +65,14 @@ export default async function StaffPage() {
                 </p>
               </div>
               <div className="flex gap-2">
-                <form action={sendStaffPasswordResetFromForm}>
+                <StatefulForm action={sendStaffPasswordResetFromForm}>
                   <input type="hidden" name="email" value={p.email} />
                   <FormSubmitButton variant="outline" size="sm" pendingLabel="Sending…">
                     Reset password
                   </FormSubmitButton>
-                </form>
+                </StatefulForm>
                 {p.role === "court_admin" ? (
-                  <form action={disableCourtAdminFromForm}>
+                  <StatefulForm action={disableCourtAdminFromForm}>
                     <input type="hidden" name="userId" value={p.id} />
                     <FormSubmitButton
                       variant="destructive"
@@ -80,7 +81,7 @@ export default async function StaffPage() {
                     >
                       Disable sign-in
                     </FormSubmitButton>
-                  </form>
+                  </StatefulForm>
                 ) : null}
               </div>
             </div>

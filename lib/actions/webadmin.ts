@@ -57,26 +57,50 @@ export async function setStaffDisabled(userId: string, ban: boolean) {
   return { success: true };
 }
 
-export async function bootstrapFromForm(formData: FormData) {
-  return bootstrapWebadmin(
+export type FormActionState = { error?: string; success?: string };
+
+export async function bootstrapFromForm(
+  _prev: FormActionState,
+  formData: FormData
+): Promise<FormActionState> {
+  const result = await bootstrapWebadmin(
     formData.get("email") as string,
     formData.get("password") as string,
     formData.get("secret") as string
   );
+  if (result.error) return { error: result.error };
+  return {
+    success: result.message ?? "Webadmin created. You can sign in at /login.",
+  };
 }
 
-export async function inviteCourtAdminFromForm(formData: FormData) {
+export async function inviteCourtAdminFromForm(
+  _prev: FormActionState,
+  formData: FormData
+): Promise<FormActionState> {
   const email = formData.get("email") as string;
   const name = formData.get("display_name") as string;
-  return inviteCourtAdmin(email, name || undefined);
+  const result = await inviteCourtAdmin(email, name || undefined);
+  if (result.error) return { error: result.error };
+  return { success: "Invite sent." };
 }
 
-export async function sendStaffPasswordResetFromForm(formData: FormData) {
-  return sendStaffPasswordReset(formData.get("email") as string);
+export async function sendStaffPasswordResetFromForm(
+  _prev: FormActionState,
+  formData: FormData
+): Promise<FormActionState> {
+  const result = await sendStaffPasswordReset(formData.get("email") as string);
+  if (result.error) return { error: result.error };
+  return { success: "Password reset email sent." };
 }
 
-export async function disableCourtAdminFromForm(formData: FormData) {
-  return setStaffDisabled(formData.get("userId") as string, true);
+export async function disableCourtAdminFromForm(
+  _prev: FormActionState,
+  formData: FormData
+): Promise<FormActionState> {
+  const result = await setStaffDisabled(formData.get("userId") as string, true);
+  if (result.error) return { error: result.error };
+  return { success: "Court admin sign-in disabled." };
 }
 
 export async function bootstrapWebadmin(

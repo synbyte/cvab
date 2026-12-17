@@ -1,6 +1,7 @@
 import { requireStaff } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { saveAccessibleHtmlFromForm } from "@/lib/actions/documents";
+import { StatefulForm } from "@/components/ui/action-form";
 import { buildExternalAccessibleHtml } from "@/lib/documents/external-accessible-html";
 import { FormPendingBanner, FormSubmitButton } from "@/components/ui/form-submit";
 import { Textarea } from "@/components/ui/textarea";
@@ -64,7 +65,7 @@ export default async function DocumentReviewPage({
             </a>
           ) : null}
         </div>
-        <form action={saveAccessibleHtmlFromForm} className="space-y-3">
+        <StatefulForm action={saveAccessibleHtmlFromForm} className="space-y-3">
           <input type="hidden" name="documentId" value={params.id} />
           <Textarea
             name="html"
@@ -75,7 +76,7 @@ export default async function DocumentReviewPage({
           <FormSubmitButton pendingLabel="Saving…">
             Save accessible HTML
           </FormSubmitButton>
-        </form>
+        </StatefulForm>
       </CardContent>
     </Card>
   );

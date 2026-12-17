@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { getRoleFromAppMetadata } from "@/lib/auth/roles";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,13 +26,29 @@ export default function LoginPage() {
       email,
       password,
     });
-    setLoading(false);
     if (signError) {
+      setLoading(false);
       setError(signError.message);
       return;
     }
+
+    await supabase.auth.refreshSession();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    const role = getRoleFromAppMetadata(user?.app_metadata);
+
     const next = params.get("next");
-    router.push(next ?? "/");
+    const dest =
+      next ??
+      (role === "webadmin"
+        ? "/webadmin"
+        : role === "court_admin"
+          ? "/court-admin"
+          : "/");
+
+    setLoading(false);
+    router.push(dest);
     router.refresh();
   }
 

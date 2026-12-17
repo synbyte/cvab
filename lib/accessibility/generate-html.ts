@@ -262,6 +262,19 @@ export async function generateAccessibleHtml(
         }
       } catch (aiError) {
         console.error("Accessible HTML AI reconstruct failed", aiError);
+        const fallback = structuredHtmlFromPages(
+          extract.pages,
+          title,
+          extract.images
+        );
+        const reason =
+          aiError instanceof Error
+            ? aiError.message.slice(0, 240)
+            : "AI request failed";
+        return {
+          ...fallback,
+          notes: `${fallback.notes} (${reason})`,
+        };
       }
 
       return structuredHtmlFromPages(extract.pages, title, extract.images);

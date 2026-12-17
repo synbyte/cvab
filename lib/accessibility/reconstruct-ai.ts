@@ -70,7 +70,7 @@ Extracted text:
 ${pageText.slice(0, 24_000)}`;
 
   const modelId =
-    process.env.DOCUMENT_AI_MODEL || "claude-sonnet-4-20250514";
+    process.env.DOCUMENT_AI_MODEL || "claude-sonnet-5-5";
 
   const { text } = await generateText({
     model: anthropic(modelId),

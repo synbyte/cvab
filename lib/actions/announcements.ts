@@ -64,6 +64,12 @@ export async function saveAnnouncement(formData: FormData) {
   return { success: true };
 }
 
+export async function deleteAnnouncementFromForm(formData: FormData) {
+  const id = formData.get("announcementId") as string;
+  if (!id) return;
+  await deleteAnnouncement(id);
+}
+
 export async function deleteAnnouncement(id: string) {
   await requireStaff("court_admin");
   const admin = createAdminClient();

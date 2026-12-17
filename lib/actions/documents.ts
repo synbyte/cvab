@@ -3,7 +3,6 @@
 import { requireStaff } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
-import { tasks } from "@trigger.dev/sdk/v3";
 
 const BUCKET = "court-files";
 
@@ -77,17 +76,30 @@ export async function uploadDocument(formData: FormData) {
   if (error) return { error: error.message };
 
   try {
-    await tasks.trigger("process-document-accessibility", { documentId: id });
-  } catch {
-    const { processDocumentInline } = await import("@/lib/documents/process-inline");
-    try {
-      await processDocumentInline(id);
-    } catch {
-      // leaves status pending for manual retry
-    }
+    const { processDocumentInline } = await import(
+      "@/lib/documents/process-inline"
+    );
+    await processDocumentInline(id);
+  } catch (e) {
+    await admin
+      .from("documents")
+      .update({
+        accessibility_status: "failed",
+        accessibility_notes:
+          e instanceof Error ? e.message : "Processing failed",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id);
+    revalidatePath("/court-admin/documents");
+    return {
+      error: `Uploaded, but accessibility processing failed: ${
+        e instanceof Error ? e.message : "unknown error"
+      }`,
+    };
   }
 
   revalidatePath("/court-admin/documents");
+  revalidatePath("/forms");
   return { success: true, document: row };
 }
 
@@ -118,16 +130,53 @@ export async function saveAccessibleHtml(documentId: string, html: string) {
   return { success: true };
 }
 
+export async function reprocessDocumentFromForm(
+  _prev: { error?: string; success?: string },
+  formData: FormData
+) {
+  const documentId = formData.get("documentId") as string;
+  if (!documentId) return { error: "Missing document" };
+  try {
+    await reprocessDocument(documentId);
+    return { success: "Reprocessed. Open Review HTML to see the new accessible version." };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Reprocess failed" };
+  }
+}
+
+export async function deleteDocumentFromForm(
+  _prev: { error?: string; success?: string },
+  formData: FormData
+) {
+  const documentId = formData.get("documentId") as string;
+  if (!documentId) return { error: "Missing document" };
+  const result = await deleteDocument(documentId);
+  if (result.error) return { error: result.error };
+  return { success: "Deleted." };
+}
+
+export async function saveAccessibleHtmlFromForm(formData: FormData) {
+  const documentId = formData.get("documentId") as string;
+  const html = formData.get("html") as string;
+  if (!documentId) return;
+  await saveAccessibleHtml(documentId, html);
+}
+
+export async function uploadDocumentFromForm(
+  _prev: { error?: string; success?: string },
+  formData: FormData
+) {
+  const result = await uploadDocument(formData);
+  if (result.error) return { error: result.error };
+  return { success: "Uploaded and processed. Open Review HTML to check the accessible version." };
+}
+
 export async function reprocessDocument(documentId: string) {
   await requireStaff("court_admin");
-  try {
-    await tasks.trigger("process-document-accessibility", { documentId });
-  } catch {
-    const { reprocessDocumentById } = await import(
-      "@/lib/documents/ensure-accessible"
-    );
-    await reprocessDocumentById(documentId);
-  }
+  const { reprocessDocumentById } = await import(
+    "@/lib/documents/ensure-accessible"
+  );
+  await reprocessDocumentById(documentId);
   revalidatePath("/court-admin/documents");
   revalidatePath(`/court-admin/documents/${documentId}`);
   revalidatePath("/forms");

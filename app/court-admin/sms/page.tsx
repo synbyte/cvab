@@ -1,7 +1,7 @@
 import { requireStaff } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createSmsCampaign, sendCampaignNow } from "@/lib/actions/sms";
-import { Button } from "@/components/ui/button";
+import { createSmsCampaign, sendCampaignFromForm } from "@/lib/actions/sms";
+import { FormPendingBanner, FormSubmitButton } from "@/components/ui/form-submit";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,13 +34,7 @@ export default async function SmsAdminPage() {
           <CardTitle>Compose SMS</CardTitle>
         </CardHeader>
         <CardContent>
-          <form
-            action={async (fd) => {
-              "use server";
-              await createSmsCampaign(fd);
-            }}
-            className="space-y-4"
-          >
+          <form action={createSmsCampaign} className="space-y-4">
             <div>
               <Label htmlFor="body">Message</Label>
               <Textarea
@@ -71,7 +65,8 @@ export default async function SmsAdminPage() {
               <input id="send_now" name="send_now" type="checkbox" />
               <Label htmlFor="send_now">Send immediately</Label>
             </div>
-            <Button type="submit">Save / send</Button>
+            <FormPendingBanner label="Saving or sending SMS campaign…" />
+            <FormSubmitButton pendingLabel="Working…">Save / send</FormSubmitButton>
           </form>
         </CardContent>
       </Card>
@@ -86,16 +81,16 @@ export default async function SmsAdminPage() {
               <Badge className="mb-1">{c.status}</Badge>
               <p>{c.body}</p>
               {c.status === "draft" || c.status === "scheduled" ? (
-                <form
-                  action={async () => {
-                    "use server";
-                    await sendCampaignNow(c.id);
-                  }}
-                  className="mt-2"
-                >
-                  <Button type="submit" size="sm" variant="outline">
+                <form action={sendCampaignFromForm} className="mt-2 space-y-1">
+                  <input type="hidden" name="campaignId" value={c.id} />
+                  <FormPendingBanner label="Sending messages to subscribers…" />
+                  <FormSubmitButton
+                    size="sm"
+                    variant="outline"
+                    pendingLabel="Sending…"
+                  >
                     Send now
-                  </Button>
+                  </FormSubmitButton>
                 </form>
               ) : null}
             </div>

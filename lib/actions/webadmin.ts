@@ -57,6 +57,28 @@ export async function setStaffDisabled(userId: string, ban: boolean) {
   return { success: true };
 }
 
+export async function bootstrapFromForm(formData: FormData) {
+  return bootstrapWebadmin(
+    formData.get("email") as string,
+    formData.get("password") as string,
+    formData.get("secret") as string
+  );
+}
+
+export async function inviteCourtAdminFromForm(formData: FormData) {
+  const email = formData.get("email") as string;
+  const name = formData.get("display_name") as string;
+  return inviteCourtAdmin(email, name || undefined);
+}
+
+export async function sendStaffPasswordResetFromForm(formData: FormData) {
+  return sendStaffPasswordReset(formData.get("email") as string);
+}
+
+export async function disableCourtAdminFromForm(formData: FormData) {
+  return setStaffDisabled(formData.get("userId") as string, true);
+}
+
 export async function bootstrapWebadmin(
   email: string,
   password: string,

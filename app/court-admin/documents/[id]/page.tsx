@@ -1,8 +1,8 @@
 import { requireStaff } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { saveAccessibleHtml } from "@/lib/actions/documents";
+import { saveAccessibleHtmlFromForm } from "@/lib/actions/documents";
 import { buildExternalAccessibleHtml } from "@/lib/documents/external-accessible-html";
-import { Button } from "@/components/ui/button";
+import { FormPendingBanner, FormSubmitButton } from "@/components/ui/form-submit";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -54,24 +54,27 @@ export default async function DocumentReviewPage({
             Preview accessible view
           </a>
           {doc.original_path || doc.external_url ? (
-            <a className="text-blue-700 underline" href={`/api/files/${doc.id}`}>
-              Original download
+            <a
+              className="text-blue-700 underline"
+              href={`/api/files/${doc.id}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Original file
             </a>
           ) : null}
         </div>
-        <form
-          action={async (fd) => {
-            "use server";
-            await saveAccessibleHtml(params.id, fd.get("html") as string);
-          }}
-          className="space-y-3"
-        >
+        <form action={saveAccessibleHtmlFromForm} className="space-y-3">
+          <input type="hidden" name="documentId" value={params.id} />
           <Textarea
             name="html"
             className="min-h-[400px] font-mono text-xs"
             defaultValue={html}
           />
-          <Button type="submit">Save accessible HTML</Button>
+          <FormPendingBanner label="Saving accessible HTML…" />
+          <FormSubmitButton pendingLabel="Saving…">
+            Save accessible HTML
+          </FormSubmitButton>
         </form>
       </CardContent>
     </Card>

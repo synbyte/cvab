@@ -1,8 +1,8 @@
-import { bootstrapWebadmin } from "@/lib/actions/webadmin";
-import { Button } from "@/components/ui/button";
+import { bootstrapFromForm } from "@/lib/actions/webadmin";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { FormPendingBanner, FormSubmitButton } from "@/components/ui/form-submit";
 
 export default function BootstrapPage() {
   return (
@@ -16,17 +16,7 @@ export default function BootstrapPage() {
             One-time setup. Requires <code>WEBADMIN_BOOTSTRAP_SECRET</code> in
             your environment. Remove or rotate this secret after use.
           </p>
-          <form
-            action={async (fd) => {
-              "use server";
-              await bootstrapWebadmin(
-                fd.get("email") as string,
-                fd.get("password") as string,
-                fd.get("secret") as string
-              );
-            }}
-            className="space-y-3"
-          >
+          <form action={bootstrapFromForm} className="space-y-3">
             <div>
               <Label htmlFor="secret">Bootstrap secret</Label>
               <Input id="secret" name="secret" type="password" required />
@@ -37,11 +27,18 @@ export default function BootstrapPage() {
             </div>
             <div>
               <Label htmlFor="password">Password</Label>
-              <Input id="password" name="password" type="password" required minLength={12} />
+              <Input
+                id="password"
+                name="password"
+                type="password"
+                required
+                minLength={12}
+              />
             </div>
-            <Button type="submit" className="w-full">
+            <FormPendingBanner label="Creating your webadmin account…" />
+            <FormSubmitButton pendingLabel="Creating account…" className="w-full">
               Create webadmin
-            </Button>
+            </FormSubmitButton>
           </form>
         </CardContent>
       </Card>

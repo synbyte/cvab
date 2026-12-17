@@ -44,10 +44,23 @@ export async function GET(
   }
 
   const buffer = Buffer.from(await data.arrayBuffer());
+  const pathName = (doc.original_path as string) || "";
+  const fileName = pathName.split("/").pop() || `${doc.title}.pdf`;
+  const mime =
+    (doc.mime_type as string) ||
+    (fileName.toLowerCase().endsWith(".pdf")
+      ? "application/pdf"
+      : "application/octet-stream");
+  const inline =
+    mime === "application/pdf" ||
+    mime.startsWith("image/") ||
+    mime === "text/html";
+
   return new NextResponse(buffer, {
     headers: {
-      "Content-Type": doc.mime_type ?? "application/octet-stream",
-      "Content-Disposition": `attachment; filename="${encodeURIComponent(doc.title)}"`,
+      "Content-Type": mime,
+      "Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${encodeURIComponent(fileName)}"`,
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }

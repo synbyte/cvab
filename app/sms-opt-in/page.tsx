@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { requestSmsOtp, verifySmsOtp } from "@/lib/actions/sms";
 import { SMS_CONSENT_TEXT } from "@/lib/sms/constants";
-import { Button } from "@/components/ui/button";
+import { LoadingButton } from "@/components/ui/loading-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -51,10 +51,14 @@ export default function SmsOptInPage() {
                   {SMS_CONSENT_TEXT}
                 </Label>
               </div>
-              {error ? <p className="text-sm text-red-600">{error}</p> : null}
-              <Button
-                type="button"
+              {error ? (
+                <p className="text-sm text-red-600" role="alert">
+                  {error}
+                </p>
+              ) : null}
+              <LoadingButton
                 className="w-full"
+                pendingLabel="Sending code…"
                 onClick={async () => {
                   setError(null);
                   const r = await requestSmsOtp(phone, consent);
@@ -63,7 +67,7 @@ export default function SmsOptInPage() {
                 }}
               >
                 Send verification code
-              </Button>
+              </LoadingButton>
             </>
           ) : (
             <>
@@ -77,10 +81,14 @@ export default function SmsOptInPage() {
                   inputMode="numeric"
                 />
               </div>
-              {error ? <p className="text-sm text-red-600">{error}</p> : null}
-              <Button
-                type="button"
+              {error ? (
+                <p className="text-sm text-red-600" role="alert">
+                  {error}
+                </p>
+              ) : null}
+              <LoadingButton
                 className="w-full"
+                pendingLabel="Verifying…"
                 onClick={async () => {
                   setError(null);
                   const r = await verifySmsOtp(phoneE164, code);
@@ -89,7 +97,7 @@ export default function SmsOptInPage() {
                 }}
               >
                 Verify and subscribe
-              </Button>
+              </LoadingButton>
             </>
           )}
           <p className="text-xs text-gray-500">Reply STOP to opt out. Reply HELP for help.</p>

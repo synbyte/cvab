@@ -8,21 +8,183 @@ function escapeHtml(text: string) {
     .replace(/"/g, "&quot;");
 }
 
-function paragraphsToHtml(text: string, title: string) {
-  const trimmed = text.trim();
-  if (!trimmed) {
-    return {
-      html: `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><title>${escapeHtml(title)}</title></head><body><h1>${escapeHtml(title)}</h1><p>No extractable text was found. Please review and add content manually.</p></body></html>`,
-      needsReview: true,
-    };
+const PAGE_CSS = `
+:root { color-scheme: light; }
+body { font-family: system-ui, sans-serif; line-height: 1.5; max-width: 52rem; margin: 0 auto; padding: 1.25rem; color: #1e293b; }
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.2rem; margin-top: 1.75rem; }
+a { color: #1d4ed8; }
+.contact { border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 0.85rem 1rem; margin: 0.75rem 0; }
+.contact h3 { margin: 0 0 0.35rem; font-size: 1.05rem; }
+.meta { color: #475569; font-size: 0.95rem; }
+ul { padding-left: 1.2rem; }
+.note { background: #fff7ed; border: 1px solid #fed7aa; padding: 0.75rem 1rem; border-radius: 0.75rem; }
+`;
+
+function wrapDocument(title: string, body: string) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>${escapeHtml(title)}</title>
+  <style>${PAGE_CSS}</style>
+</head>
+<body>
+  <main>
+    <h1>${escapeHtml(title)}</h1>
+    ${body}
+  </main>
+</body>
+</html>`;
+}
+
+function linkify(escapedLine: string) {
+  let out = escapedLine;
+  out = out.replace(
+    /\bhttps?:\/\/[^\s<]+/gi,
+    (url) => `<a href="${url}">${url}</a>`
+  );
+  out = out.replace(
+    /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,
+    (email) => `<a href="mailto:${email}">${email}</a>`
+  );
+  out = out.replace(
+    /\b(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b/g,
+    (phone) => {
+      const digits = phone.replace(/\D/g, "");
+      const e164 = digits.length === 10 ? `+1${digits}` : `+${digits}`;
+      return `<a href="tel:${e164}">${phone}</a>`;
+    }
+  );
+  return out;
+}
+
+function isHeading(line: string) {
+  const trimmed = line.trim();
+  if (trimmed.length < 3 || trimmed.length > 80) return false;
+  if (/@/.test(trimmed) || /\d{3}[-.\s]?\d{3}[-.\s]?\d{4}/.test(trimmed)) {
+    return false;
   }
-  const blocks = trimmed
-    .split(/\n\s*\n/)
-    .map((p) => `<p>${escapeHtml(p).replace(/\n/g, "<br/>")}</p>`)
+  const letters = trimmed.replace(/[^A-Za-z]/g, "");
+  if (letters.length < 4) return false;
+  const upper = letters.replace(/[^A-Z]/g, "").length;
+  return upper / letters.length > 0.7;
+}
+
+function linesFromText(text: string) {
+  return text
+    .replace(/\r/g, "")
+    .split("\n")
+    .map((l) => l.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+}
+
+function contactCardsFromLines(lines: string[]) {
+  const emailRe = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+  const cards: { start: number; end: number }[] = [];
+
+  lines.forEach((line, i) => {
+    if (!emailRe.test(line)) return;
+    const start = Math.max(0, i - 4);
+    const end = i;
+    cards.push({ start, end });
+  });
+
+  if (cards.length < 2) return null;
+
+  const used = new Set<number>();
+  const html: string[] = [];
+  for (const card of cards) {
+    const block: string[] = [];
+    for (let i = card.start; i <= card.end; i++) {
+      if (used.has(i)) continue;
+      used.add(i);
+      block.push(lines[i]);
+    }
+    if (!block.length) continue;
+    const heading = block[0];
+    const rest = block.slice(1);
+    html.push(
+      `<article class="contact"><h3>${linkify(escapeHtml(heading))}</h3>${rest
+        .map((l) => `<p class="meta">${linkify(escapeHtml(l))}</p>`)
+        .join("")}</article>`
+    );
+  }
+
+  const leftovers = lines
+    .map((line, i) => (!used.has(i) ? line : null))
+    .filter((x): x is string => Boolean(x));
+
+  return { cardsHtml: html.join("\n"), leftovers };
+}
+
+function pageToHtml(pageText: string, pageIndex: number, totalPages: number) {
+  const lines = linesFromText(pageText);
+  if (!lines.length) {
+    return `<h2>Page ${pageIndex + 1}</h2><p class="note">No extractable text on this page. If this page is photos or a scan, add descriptions in Review HTML.</p>`;
+  }
+
+  const parts: string[] = [];
+  if (totalPages > 1) {
+    parts.push(`<h2>Page ${pageIndex + 1}</h2>`);
+  }
+
+  const emailCount = lines.filter((l) => /@/.test(l)).length;
+  const looksLikePhotoRoster =
+    emailCount <= 1 &&
+    lines.filter((l) => l.length < 40 && !/\d{3}/.test(l)).length > 6;
+
+  if (looksLikePhotoRoster) {
+    parts.push(
+      `<p class="note">This page looks like a photo grid. Names were extracted; add alt text for each photo during review.</p>`
+    );
+    parts.push("<ul>");
+    for (const line of lines) {
+      if (isHeading(line) && !/@/.test(line)) {
+        parts.push(`</ul><h3>${escapeHtml(line)}</h3><ul>`);
+      } else {
+        parts.push(`<li>${linkify(escapeHtml(line))}</li>`);
+      }
+    }
+    parts.push("</ul>");
+    return parts.join("\n");
+  }
+
+  const grouped = contactCardsFromLines(lines);
+  if (grouped) {
+    const leftoverHtml = grouped.leftovers
+      .map((line) =>
+        isHeading(line)
+          ? `<h3>${escapeHtml(line)}</h3>`
+          : `<p>${linkify(escapeHtml(line))}</p>`
+      )
+      .join("\n");
+    parts.push(leftoverHtml);
+    parts.push(grouped.cardsHtml);
+    return parts.join("\n");
+  }
+
+  for (const line of lines) {
+    if (isHeading(line)) {
+      parts.push(`<h3>${escapeHtml(line)}</h3>`);
+    } else {
+      parts.push(`<p>${linkify(escapeHtml(line))}</p>`);
+    }
+  }
+  return parts.join("\n");
+}
+
+function structuredHtmlFromPages(pages: string[], title: string) {
+  const body = pages
+    .map((page, i) => pageToHtml(page, i, pages.length))
     .join("\n");
+  const needsReview = true;
   return {
-    html: `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>${escapeHtml(title)}</title></head><body><main><h1>${escapeHtml(title)}</h1>${blocks}</main></body></html>`,
-    needsReview: false,
+    html: wrapDocument(title, body),
+    needsReview,
+    notes:
+      "Best-effort HTML from extracted text. Tables, photos, and reading order should be reviewed.",
   };
 }
 
@@ -32,34 +194,51 @@ export async function generateAccessibleHtml(
   title: string
 ): Promise<{ html: string; needsReview: boolean; notes?: string }> {
   const lower = mimeType.toLowerCase();
+  const name = title.toLowerCase();
 
-  if (
-    lower.includes("word") ||
-    lower.includes("docx") ||
-    title.toLowerCase().endsWith(".docx")
-  ) {
-    const result = await mammoth.extractRawText({ buffer });
-    const out = paragraphsToHtml(result.value, title);
-    return { ...out, notes: result.messages?.length ? "DOCX conversion warnings" : undefined };
+  if (lower.includes("word") || lower.includes("docx") || name.endsWith(".docx")) {
+    const result = await mammoth.convertToHtml({ buffer });
+    const body = result.value?.trim()
+      ? result.value
+      : "<p>No extractable text was found.</p>";
+    return {
+      html: wrapDocument(title, body),
+      needsReview: true,
+      notes: result.messages?.length
+        ? "DOCX converted to HTML; review formatting."
+        : "DOCX converted to HTML; review recommended.",
+    };
   }
 
-  if (lower.includes("pdf") || title.toLowerCase().endsWith(".pdf")) {
+  if (lower.includes("pdf") || name.endsWith(".pdf")) {
     try {
       const { extractText, getDocumentProxy } = await import("unpdf");
       const pdf = await getDocumentProxy(new Uint8Array(buffer));
-      const { text } = await extractText(pdf, { mergePages: true });
-      const out = paragraphsToHtml(text ?? "", title);
-      if (!text?.trim()) {
+      const extracted = await extractText(pdf, { mergePages: false });
+      const raw = extracted.text;
+      const pages = Array.isArray(raw)
+        ? raw.map((p) => (typeof p === "string" ? p : String(p ?? "")))
+        : [String(raw ?? "")];
+      const joined = pages.join("\n").trim();
+      if (!joined) {
         return {
-          html: paragraphsToHtml("", title).html,
+          html: wrapDocument(
+            title,
+            `<p class="note">No extractable text was found. This PDF may be scanned. Review and add content manually.</p>`
+          ),
           needsReview: true,
           notes: "PDF may be scanned; OCR not run in this build",
         };
       }
-      return out;
+      return structuredHtmlFromPages(pages, title);
     } catch (e) {
       return {
-        html: paragraphsToHtml("", title).html,
+        html: wrapDocument(
+          title,
+          `<p class="note">PDF extract failed: ${escapeHtml(
+            e instanceof Error ? e.message : "unknown"
+          )}</p>`
+        ),
         needsReview: true,
         notes: `PDF extract failed: ${e instanceof Error ? e.message : "unknown"}`,
       };
@@ -68,14 +247,22 @@ export async function generateAccessibleHtml(
 
   if (lower.startsWith("image/")) {
     return {
-      html: `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><title>${escapeHtml(title)}</title></head><body><h1>${escapeHtml(title)}</h1><p>Image — description needed. OCR not run automatically for images in this version.</p></body></html>`,
+      html: wrapDocument(
+        title,
+        `<p class="note">Image — description needed. OCR is not run automatically for images.</p>`
+      ),
       needsReview: true,
       notes: "Image upload requires manual alt/description",
     };
   }
 
   return {
-    html: paragraphsToHtml(buffer.toString("utf8"), title).html,
+    html: wrapDocument(
+      title,
+      linesFromText(buffer.toString("utf8"))
+        .map((l) => `<p>${linkify(escapeHtml(l))}</p>`)
+        .join("\n")
+    ),
     needsReview: true,
     notes: "Unknown format; treated as plain text",
   };

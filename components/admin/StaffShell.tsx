@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireStaff } from "@/lib/auth/session";
+import { SignOutForm } from "@/components/admin/SignOutForm";
 
 export default async function StaffShell({
   children,
@@ -44,11 +45,7 @@ export default async function StaffShell({
             <Link href="/" className="text-gray-500">
               Public site
             </Link>
-            <form action="/auth/signout" method="post">
-              <button type="submit" className="text-red-600">
-                Sign out
-              </button>
-            </form>
+            <SignOutForm />
           </div>
         </div>
       </header>

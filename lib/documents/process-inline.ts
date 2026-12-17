@@ -21,11 +21,13 @@ export async function processDocumentInline(documentId: string) {
   if (dlError || !fileData) throw new Error(dlError?.message ?? "Download failed");
 
   const buffer = Buffer.from(await fileData.arrayBuffer());
-  const result = await generateAccessibleHtml(
-    buffer,
-    doc.mime_type ?? "application/octet-stream",
-    doc.title
-  );
+  const fileHint = (doc.original_path as string)?.split("/").pop() ?? doc.title;
+  const mime =
+    (doc.mime_type as string) ||
+    (fileHint.toLowerCase().endsWith(".pdf")
+      ? "application/pdf"
+      : "application/octet-stream");
+  const result = await generateAccessibleHtml(buffer, mime, doc.title || fileHint);
 
   const accessiblePath = `accessible/${documentId}/index.html`;
   const { error: upError } = await admin.storage

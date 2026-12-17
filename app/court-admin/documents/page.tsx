@@ -1,12 +1,17 @@
 import { requireStaff } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { uploadDocument, deleteDocument, reprocessDocument } from "@/lib/actions/documents";
+import {
+  uploadDocumentFromForm,
+  deleteDocumentFromForm,
+  reprocessDocumentFromForm,
+} from "@/lib/actions/documents";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ActionForm } from "@/components/ui/action-form";
 
 export default async function DocumentsAdminPage() {
   await requireStaff("court_admin");
@@ -23,12 +28,11 @@ export default async function DocumentsAdminPage() {
           <CardTitle>Upload document</CardTitle>
         </CardHeader>
         <CardContent>
-          <form
-            action={async (fd) => {
-              "use server";
-              await uploadDocument(fd);
-            }}
-            className="space-y-3"
+          <ActionForm
+            action={uploadDocumentFromForm}
+            submitLabel="Upload"
+            pendingLabel="Uploading…"
+            pendingBanner="Uploading file and generating accessible HTML…"
           >
             <div>
               <Label htmlFor="title">Title</Label>
@@ -39,11 +43,10 @@ export default async function DocumentsAdminPage() {
               <Input id="file" name="file" type="file" required />
             </div>
             <p className="text-xs text-gray-500">
-              Uploads run an accessibility pass to generate an HTML companion.
-              Review is required before treating content as ADA-ready.
+              Uploads generate a best-effort accessible HTML companion (not a
+              tagged PDF). Review the result before treating it as ADA-ready.
             </p>
-            <Button type="submit">Upload</Button>
-          </form>
+          </ActionForm>
         </CardContent>
       </Card>
 
@@ -65,36 +68,44 @@ export default async function DocumentsAdminPage() {
                       ? "success"
                       : d.accessibility_status === "needs_review"
                         ? "warning"
-                        : "secondary"
+                        : d.accessibility_status === "failed"
+                          ? "destructive"
+                          : "secondary"
                   }
                 >
                   {d.accessibility_status}
                 </Badge>
+                {d.accessibility_notes ? (
+                  <p className="mt-1 max-w-md text-xs text-gray-500">
+                    {d.accessibility_notes}
+                  </p>
+                ) : null}
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-start gap-2">
                 <Button asChild variant="outline" size="sm">
                   <Link href={`/court-admin/documents/${d.id}`}>Review HTML</Link>
                 </Button>
-                <form
-                  action={async () => {
-                    "use server";
-                    await reprocessDocument(d.id);
-                  }}
-                >
-                  <Button type="submit" variant="outline" size="sm">
-                    Reprocess
-                  </Button>
-                </form>
-                <form
-                  action={async () => {
-                    "use server";
-                    await deleteDocument(d.id);
-                  }}
-                >
-                  <Button type="submit" variant="destructive" size="sm">
-                    Delete
-                  </Button>
-                </form>
+                <ActionForm
+                  action={reprocessDocumentFromForm}
+                  submitLabel="Reprocess"
+                  pendingLabel="Reprocessing…"
+                  pendingBanner="Re-running accessibility conversion…"
+                  submitVariant="outline"
+                  submitSize="sm"
+                  extraFields={
+                    <input type="hidden" name="documentId" value={d.id} />
+                  }
+                />
+                <ActionForm
+                  action={deleteDocumentFromForm}
+                  submitLabel="Delete"
+                  pendingLabel="Deleting…"
+                  submitVariant="destructive"
+                  submitSize="sm"
+                  extraFields={
+                    <input type="hidden" name="documentId" value={d.id} />
+                  }
+                />
               </div>
             </div>
           ))}

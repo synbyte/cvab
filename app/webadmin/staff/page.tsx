@@ -1,10 +1,14 @@
 import { requireStaff } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { inviteCourtAdmin, sendStaffPasswordReset, setStaffDisabled } from "@/lib/actions/webadmin";
-import { Button } from "@/components/ui/button";
+import {
+  inviteCourtAdminFromForm,
+  sendStaffPasswordResetFromForm,
+  disableCourtAdminFromForm,
+} from "@/lib/actions/webadmin";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { FormPendingBanner, FormSubmitButton } from "@/components/ui/form-submit";
 
 export default async function StaffPage() {
   await requireStaff("webadmin");
@@ -22,12 +26,7 @@ export default async function StaffPage() {
         </CardHeader>
         <CardContent>
           <form
-            action={async (fd) => {
-              "use server";
-              const email = fd.get("email") as string;
-              const name = fd.get("display_name") as string;
-              await inviteCourtAdmin(email, name || undefined);
-            }}
+            action={inviteCourtAdminFromForm}
             className="flex flex-col gap-3 md:flex-row md:items-end"
           >
             <div className="flex-1 space-y-1">
@@ -38,7 +37,12 @@ export default async function StaffPage() {
               <Label htmlFor="display_name">Display name</Label>
               <Input id="display_name" name="display_name" />
             </div>
-            <Button type="submit">Send invite</Button>
+            <div className="w-full md:w-auto space-y-2">
+              <FormPendingBanner label="Sending invite email…" />
+              <FormSubmitButton pendingLabel="Sending invite…">
+                Send invite
+              </FormSubmitButton>
+            </div>
           </form>
         </CardContent>
       </Card>
@@ -60,27 +64,22 @@ export default async function StaffPage() {
                 </p>
               </div>
               <div className="flex gap-2">
-                <form
-                  action={async () => {
-                    "use server";
-                    await sendStaffPasswordReset(p.email);
-                  }}
-                >
-                  <Button type="submit" variant="outline" size="sm">
+                <form action={sendStaffPasswordResetFromForm}>
+                  <input type="hidden" name="email" value={p.email} />
+                  <FormSubmitButton variant="outline" size="sm" pendingLabel="Sending…">
                     Reset password
-                  </Button>
+                  </FormSubmitButton>
                 </form>
                 {p.role === "court_admin" ? (
-                  <form
-                    action={async (fd) => {
-                      "use server";
-                      await setStaffDisabled(p.id, fd.get("ban") === "1");
-                    }}
-                  >
-                    <input type="hidden" name="ban" value="1" />
-                    <Button type="submit" variant="destructive" size="sm">
+                  <form action={disableCourtAdminFromForm}>
+                    <input type="hidden" name="userId" value={p.id} />
+                    <FormSubmitButton
+                      variant="destructive"
+                      size="sm"
+                      pendingLabel="Disabling…"
+                    >
                       Disable sign-in
-                    </Button>
+                    </FormSubmitButton>
                   </form>
                 ) : null}
               </div>

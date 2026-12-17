@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { getRoleFromAppMetadata } from "@/lib/auth/roles";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -47,7 +48,6 @@ export default function LoginPage() {
           ? "/court-admin"
           : "/");
 
-    setLoading(false);
     router.push(dest);
     router.refresh();
   }
@@ -59,7 +59,7 @@ export default function LoginPage() {
           <CardTitle className="text-xl">Staff sign in</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={onSubmit} className="space-y-4">
+          <form onSubmit={onSubmit} className="space-y-4" aria-busy={loading}>
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
               <Input
@@ -69,6 +69,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+                disabled={loading}
               />
             </div>
             <div className="space-y-2">
@@ -80,18 +81,32 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
+                disabled={loading}
               />
             </div>
             {error || params.get("error") ? (
-              <p className="text-sm text-red-600">
+              <p className="text-sm text-red-600" role="alert">
                 {error ??
                   (params.get("error") === "unauthorized"
                     ? "You do not have staff access."
                     : "Sign in failed.")}
               </p>
             ) : null}
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Signing in…" : "Sign in"}
+            {loading ? (
+              <p className="text-sm text-gray-600 flex items-center gap-2" role="status">
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                Signing you in…
+              </p>
+            ) : null}
+            <Button type="submit" className="w-full" disabled={loading} aria-busy={loading}>
+              {loading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+                  Signing in…
+                </>
+              ) : (
+                "Sign in"
+              )}
             </Button>
           </form>
         </CardContent>

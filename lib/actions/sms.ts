@@ -122,6 +122,12 @@ export async function createSmsCampaign(formData: FormData) {
   return { success: true, id: data.id };
 }
 
+export async function sendCampaignFromForm(formData: FormData) {
+  const campaignId = formData.get("campaignId") as string;
+  if (!campaignId) return;
+  await sendCampaignNow(campaignId);
+}
+
 export async function sendCampaignNow(campaignId: string) {
   await requireStaff("court_admin");
   try {

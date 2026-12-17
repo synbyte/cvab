@@ -1,7 +1,10 @@
 import { requireStaff } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { saveAnnouncement, deleteAnnouncement } from "@/lib/actions/announcements";
-import { Button } from "@/components/ui/button";
+import {
+  saveAnnouncement,
+  deleteAnnouncementFromForm,
+} from "@/lib/actions/announcements";
+import { FormPendingBanner, FormSubmitButton } from "@/components/ui/form-submit";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,13 +26,7 @@ export default async function AnnouncementsPage() {
           <CardTitle>New announcement</CardTitle>
         </CardHeader>
         <CardContent>
-          <form
-            action={async (fd) => {
-              "use server";
-              await saveAnnouncement(fd);
-            }}
-            className="grid gap-4 md:grid-cols-2"
-          >
+          <form action={saveAnnouncement} className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2 md:col-span-2">
               <Label htmlFor="kind">Kind</Label>
               <select
@@ -83,8 +80,9 @@ export default async function AnnouncementsPage() {
               <input id="is_active" name="is_active" type="checkbox" defaultChecked />
               <Label htmlFor="is_active">Active</Label>
             </div>
-            <div className="md:col-span-2">
-              <Button type="submit">Publish</Button>
+            <div className="md:col-span-2 space-y-2">
+              <FormPendingBanner label="Publishing announcement…" />
+              <FormSubmitButton pendingLabel="Publishing…">Publish</FormSubmitButton>
             </div>
           </form>
         </CardContent>
@@ -104,16 +102,15 @@ export default async function AnnouncementsPage() {
               </div>
               <p className="mt-1 font-medium">{a.title ?? "—"}</p>
               <p className="text-sm text-gray-600 line-clamp-2">{a.body}</p>
-              <form
-                action={async () => {
-                  "use server";
-                  await deleteAnnouncement(a.id);
-                }}
-                className="mt-2"
-              >
-                <Button type="submit" variant="destructive" size="sm">
+              <form action={deleteAnnouncementFromForm} className="mt-2">
+                <input type="hidden" name="announcementId" value={a.id} />
+                <FormSubmitButton
+                  variant="destructive"
+                  size="sm"
+                  pendingLabel="Deleting…"
+                >
                   Delete
-                </Button>
+                </FormSubmitButton>
               </form>
             </div>
           ))}

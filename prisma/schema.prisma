@@ -1,0 +1,163 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum StaffRole {
+  webadmin
+  court_admin
+}
+
+enum AnnouncementKind {
+  banner
+  modal
+}
+
+enum AnnouncementSeverity {
+  info
+  warning
+  urgent
+}
+
+enum DocumentProgram {
+  dc_dosa
+}
+
+enum AccessibilityStatus {
+  pending
+  processed
+  needs_review
+  failed
+}
+
+enum SmsCampaignKind {
+  custom
+  reminder
+}
+
+enum SmsCampaignStatus {
+  draft
+  scheduled
+  sending
+  sent
+  cancelled
+}
+
+enum DocumentEventType {
+  view
+  download
+}
+
+model Profile {
+  id           String    @id @db.Uuid
+  email        String
+  displayName  String?   @map("display_name")
+  role         StaffRole
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  @@map("profiles")
+}
+
+model Announcement {
+  id        String               @id @default(uuid()) @db.Uuid
+  kind      AnnouncementKind
+  title     String?
+  body      String
+  severity  AnnouncementSeverity @default(info)
+  heroPath  String?              @map("hero_path")
+  heroAlt   String?              @map("hero_alt")
+  isActive  Boolean              @default(false) @map("is_active")
+  startsAt  DateTime?            @map("starts_at")
+  endsAt    DateTime?            @map("ends_at")
+  createdBy String?              @map("created_by") @db.Uuid
+  createdAt DateTime             @default(now()) @map("created_at")
+  updatedAt DateTime             @updatedAt @map("updated_at")
+
+  @@map("announcements")
+}
+
+model Document {
+  id                  String              @id @default(uuid()) @db.Uuid
+  title               String
+  program             DocumentProgram     @default(dc_dosa)
+  sortOrder           Int                 @default(0) @map("sort_order")
+  originalPath        String?             @map("original_path")
+  accessiblePath      String?             @map("accessible_path")
+  externalUrl         String?             @map("external_url")
+  mimeType            String?             @map("mime_type")
+  accessibilityStatus AccessibilityStatus @default(pending) @map("accessibility_status")
+  accessibilityNotes  String?             @map("accessibility_notes")
+  createdBy           String?             @map("created_by") @db.Uuid
+  createdAt           DateTime            @default(now()) @map("created_at")
+  updatedAt           DateTime            @updatedAt @map("updated_at")
+
+  events DocumentEvent[]
+
+  @@map("documents")
+}
+
+model DocumentEvent {
+  id         String            @id @default(uuid()) @db.Uuid
+  documentId String            @map("document_id") @db.Uuid
+  eventType  DocumentEventType @map("event_type")
+  createdAt  DateTime          @default(now()) @map("created_at")
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+  @@index([createdAt])
+  @@map("document_events")
+}
+
+model SmsSubscriber {
+  id          String    @id @default(uuid()) @db.Uuid
+  phoneE164   String    @unique @map("phone_e164")
+  verifiedAt  DateTime? @map("verified_at")
+  consentAt   DateTime? @map("consent_at")
+  consentText String?   @map("consent_text")
+  optedOutAt  DateTime? @map("opted_out_at")
+  optInIp     String?   @map("opt_in_ip")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  deliveries SmsDelivery[]
+
+  @@map("sms_subscribers")
+}
+
+model SmsCampaign {
+  id          String            @id @default(uuid()) @db.Uuid
+  body        String
+  kind        SmsCampaignKind   @default(custom)
+  scheduledAt DateTime?         @map("scheduled_at")
+  sentAt      DateTime?         @map("sent_at")
+  status      SmsCampaignStatus @default(draft)
+  createdBy   String?           @map("created_by") @db.Uuid
+  createdAt   DateTime          @default(now()) @map("created_at")
+  updatedAt   DateTime          @updatedAt @map("updated_at")
+
+  deliveries SmsDelivery[]
+
+  @@map("sms_campaigns")
+}
+
+model SmsDelivery {
+  id           String   @id @default(uuid()) @db.Uuid
+  campaignId   String   @map("campaign_id") @db.Uuid
+  subscriberId String   @map("subscriber_id") @db.Uuid
+  twilioSid    String?  @map("twilio_sid")
+  status       String
+  error        String?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  campaign   SmsCampaign   @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  subscriber SmsSubscriber @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId])
+  @@map("sms_deliveries")
+}

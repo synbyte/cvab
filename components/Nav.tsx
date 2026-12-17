@@ -12,6 +12,11 @@ const raleway = Raleway({ subsets: ["latin"] });
 export default function Nav() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const hideNav =
+    pathname.startsWith("/webadmin") ||
+    pathname.startsWith("/court-admin") ||
+    pathname.startsWith("/login") ||
+    pathname === "/bootstrap";
 
   useCopilotReadable({
     description: "Therapeutic Courts Forms and Documents",
@@ -36,6 +41,8 @@ export default function Nav() {
     document.addEventListener("click", handleClickOutside);
     return () => document.removeEventListener("click", handleClickOutside);
   }, []);
+
+  if (hideNav) return null;
 
   return (
     <nav
@@ -68,6 +75,19 @@ export default function Nav() {
             }
           >
             Groups/Resources
+          </a>
+        </li>
+        <li className="">
+          <a
+            id="link"
+            href="/sms-opt-in"
+            className={
+              pathname === "/sms-opt-in"
+                ? "underline decoration-1 decoration-wavy transition-all underline-offset-4"
+                : ""
+            }
+          >
+            SMS alerts
           </a>
         </li>
         <li className="">
@@ -145,6 +165,11 @@ export default function Nav() {
                   }
                 >
                   Groups/Resources
+                </a>
+              </li>
+              <li className="">
+                <a id="link" href="/sms-opt-in">
+                  SMS alerts
                 </a>
               </li>
               <li className="">

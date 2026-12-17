@@ -1,0 +1,2 @@
+export const SMS_CONSENT_TEXT =
+  "I agree to receive SMS reminders and messages from Clark County Therapeutic Courts about general program information. Message frequency varies. Msg & data rates may apply. Reply STOP to opt out.";
